@@ -971,43 +971,6 @@ def train_mlp(X, y, epochs=50, learning_rate=0.1, hidden=16, seed=0):
     loss = sparse_categorical_cross_entropy(logits, y_np)
     loss_history.append(float(loss.numpy()))
     tensor_backward(loss)
-    if len(loss_history) <= 2:
-      def arr(t):
-        return t.lazydata._np
-
-      # Independent NumPy forward pass
-      pre = X_np @ arr(model.l1.weight) + arr(model.l1.bias)
-      h = np.maximum(pre, 0)
-      z = h @ arr(model.l2.weight) + arr(model.l2.bias)
-      shifted = z - z.max(axis=1, keepdims=True)
-      lp = shifted - np.log(
-          np.exp(shifted).sum(axis=1, keepdims=True)
-      )
-
-      # Independent NumPy backward pass
-      dz = np.exp(lp)
-      dz[np.arange(len(y_np)), y_np] -= 1
-      dz /= len(y_np)
-      dpre = (dz @ arr(model.l2.weight).T) * (pre > 0)
-
-      checks = [
-          ("logits_grad", logits, dz),
-          ("W1_grad", model.l1.weight, X_np.T @ dpre),
-          ("b1_grad", model.l1.bias, dpre.sum(axis=0)),
-          ("W2_grad", model.l2.weight, h.T @ dz),
-          ("b2_grad", model.l2.bias, dz.sum(axis=0)),
-      ]
-
-      errors = {
-          "epoch": len(loss_history),
-          "forward": float(np.max(np.abs(arr(logits) - z))),
-      }
-      for name, t, expected in checks:
-        errors[name] = (
-            None if t.grad is None
-            else float(np.max(np.abs(arr(t.grad) - expected)))
-        )
-      print(errors)
     sgd_step(params, learning_rate)
 
   return model, loss_history
