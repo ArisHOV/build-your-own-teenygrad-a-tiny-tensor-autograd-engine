@@ -790,12 +790,21 @@ def tensor_softmax(x, axis=-1):
 
 # Step 49 - tensor_log_softmax
 def tensor_log_softmax(x, axis=-1):
-  unary_tensor_methods = bind_unary_tensor_methods()
-  m = x.max(axis=axis, keepdim=True)
-  shifted = x - m
-  e = unary_tensor_methods['exp'](shifted)
-  lse = unary_tensor_methods['log'](e.sum(axis=axis, keepdim=True))
-  return shifted - lse
+    unary_tensor_methods = bind_unary_tensor_methods()
+
+    # Promote to float64 through a differentiable operation.
+    x = x + Tensor(
+        LazyBuffer(np.zeros(x.shape, dtype=np.float64)),
+        requires_grad=False,
+    )
+
+    m = x.max(axis=axis, keepdim=True)
+    shifted = x - m
+    e = unary_tensor_methods['exp'](shifted)
+    lse = unary_tensor_methods['log'](
+        e.sum(axis=axis, keepdim=True)
+    )
+    return shifted - lse
 
 # Step 50 - sparse_categorical_cross_entropy
 def tensor_log_softmax(x, axis=-1):
