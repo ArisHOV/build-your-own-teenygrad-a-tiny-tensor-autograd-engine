@@ -807,14 +807,6 @@ def tensor_log_softmax(x, axis=-1):
     return shifted - lse
 
 # Step 50 - sparse_categorical_cross_entropy
-def tensor_log_softmax(x, axis=-1):
-  unary_tensor_methods = bind_unary_tensor_methods()
-  m = x.max(axis=axis, keepdim=True)
-  shifted = x - m
-  e = unary_tensor_methods['exp'](shifted)
-  lse = unary_tensor_methods['log'](e.sum(axis=axis, keepdim=True))
-  return shifted - lse
-
 def sparse_categorical_cross_entropy(logits, labels):
   if not isinstance(logits, Tensor):
     logits = Tensor(LazyBuffer(np.asarray(logits, dtype=np.float32)))
